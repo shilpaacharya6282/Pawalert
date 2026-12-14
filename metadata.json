@@ -1,0 +1,6 @@
+{
+  "name": "PawAlert",
+  "description": "Smart pet safety, missing-pet recovery, AI-powered pet matching, nearby shelter finder, digital health passport, and community adoption network.",
+  "requestFramePermissions": ["geolocation", "camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

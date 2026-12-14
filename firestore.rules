@@ -1,0 +1,221 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'acharshil@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'role', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'role', 'city', 'alertRadiusKm', 'createdAt'])
+        && data.uid is string && data.uid == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.role in ['owner', 'finder', 'shelter', 'admin']
+        && (data.role != 'admin' || isAdmin())
+        && data.createdAt is string && data.createdAt.size() <= 64;
+    }
+
+    function isValidPet(data) {
+      return data.keys().hasAll(['id', 'ownerId', 'name', 'species', 'breed', 'gender', 'color', 'active', 'createdAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'name', 'species', 'breed', 'age', 'gender', 'color', 'identifyingMarks', 'microchip', 'medicalConditions', 'photoUrl', 'contactPreference', 'active', 'createdAt'])
+        && isValidId(data.id)
+        && data.ownerId is string && data.ownerId == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.species in ['Dog', 'Cat', 'Bird', 'Rabbit', 'Other']
+        && data.breed is string && data.breed.size() <= 80
+        && data.gender in ['Male', 'Female', 'Unknown']
+        && data.color is string && data.color.size() <= 100
+        && data.active is bool
+        && data.createdAt is string && data.createdAt.size() <= 64;
+    }
+
+    function isValidMissingReport(data) {
+      return data.keys().hasAll(['id', 'ownerId', 'petName', 'species', 'breed', 'color', 'lastSeenArea', 'lat', 'lng', 'status', 'createdAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'petName', 'species', 'breed', 'gender', 'color', 'identifyingMarks', 'lastSeenArea', 'lat', 'lng', 'lastSeenDate', 'alertRadiusKm', 'reward', 'status', 'photoUrl', 'reporterLabel', 'createdAt'])
+        && isValidId(data.id)
+        && data.ownerId is string && data.ownerId.size() <= 128
+        && data.petName is string && data.petName.size() >= 1 && data.petName.size() <= 80
+        && data.species in ['Dog', 'Cat', 'Bird', 'Rabbit', 'Other']
+        && data.breed is string && data.breed.size() <= 80
+        && data.color is string && data.color.size() <= 100
+        && data.lastSeenArea is string && data.lastSeenArea.size() <= 160
+        && data.lat is number && data.lng is number
+        && data.status in ['Missing', 'Possible Match', 'Recovered', 'Closed']
+        && data.createdAt is string && data.createdAt.size() <= 64;
+    }
+
+    function isValidFoundReport(data) {
+      return data.keys().hasAll(['id', 'reporterId', 'species', 'color', 'foundArea', 'lat', 'lng', 'status', 'createdAt'])
+        && data.keys().hasOnly(['id', 'reporterId', 'species', 'breed', 'gender', 'color', 'characteristics', 'foundArea', 'lat', 'lng', 'foundDate', 'safetyStatus', 'status', 'photoUrl', 'reporterLabel', 'createdAt'])
+        && isValidId(data.id)
+        && data.reporterId is string && data.reporterId.size() <= 128
+        && data.species in ['Dog', 'Cat', 'Bird', 'Rabbit', 'Other']
+        && data.color is string && data.color.size() <= 100
+        && data.foundArea is string && data.foundArea.size() <= 160
+        && data.lat is number && data.lng is number
+        && data.status in ['Reported', 'Possible Match', 'Reunited']
+        && data.createdAt is string && data.createdAt.size() <= 64;
+    }
+
+    function isValidVaccination(data) {
+      return data.keys().hasAll(['id', 'ownerId', 'petId', 'vaccineName', 'administeredDate', 'recordType', 'createdAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'petId', 'vaccineName', 'administeredDate', 'nextDueDate', 'clinic', 'recordType', 'notes', 'createdAt'])
+        && isValidId(data.id)
+        && data.ownerId is string && data.ownerId == request.auth.uid
+        && isValidId(data.petId)
+        && data.vaccineName is string && data.vaccineName.size() <= 100
+        && data.recordType in ['Vaccination', 'Deworming', 'Vet Visit', 'Medication']
+        && data.createdAt is string && data.createdAt.size() <= 64;
+    }
+
+    function isValidAdoptionApp(data) {
+      return data.keys().hasAll(['id', 'applicantId', 'listingId', 'petName', 'applicantName', 'status', 'createdAt'])
+        && data.keys().hasOnly(['id', 'applicantId', 'listingId', 'petName', 'applicantName', 'livingSituation', 'experience', 'status', 'createdAt'])
+        && isValidId(data.id)
+        && data.applicantId is string && data.applicantId.size() <= 128
+        && data.listingId is string && data.listingId.size() <= 64
+        && data.petName is string && data.petName.size() <= 80
+        && data.applicantName is string && data.applicantName.size() <= 100
+        && data.status in ['Application received', 'Under review', 'Approved', 'Adopted']
+        && data.createdAt is string && data.createdAt.size() <= 64;
+    }
+
+    function isValidCommunityPost(data) {
+      return data.keys().hasAll(['id', 'authorId', 'authorName', 'category', 'title', 'body', 'createdAt'])
+        && data.keys().hasOnly(['id', 'authorId', 'authorName', 'category', 'title', 'body', 'createdAt'])
+        && isValidId(data.id)
+        && data.authorId is string && data.authorId == request.auth.uid
+        && data.authorName is string && data.authorName.size() <= 80
+        && data.category in ['Rescue Story', 'Adoption Story', 'Pet Care', 'Welfare Update']
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 140
+        && data.body is string && data.body.size() >= 3 && data.body.size() <= 1000
+        && data.createdAt is string && data.createdAt.size() <= 64;
+    }
+
+    function isValidModerationReport(data) {
+      return data.keys().hasAll(['id', 'reporterId', 'targetType', 'targetId', 'reason', 'status', 'createdAt'])
+        && data.keys().hasOnly(['id', 'reporterId', 'targetType', 'targetId', 'reason', 'status', 'createdAt'])
+        && isValidId(data.id)
+        && data.reporterId is string && data.reporterId == request.auth.uid
+        && data.targetType in ['MissingReport', 'FoundReport', 'CommunityPost', 'Shelter']
+        && data.targetId is string && data.targetId.size() <= 64
+        && data.reason is string && data.reason.size() >= 3 && data.reason.size() <= 300
+        && data.status in ['Open', 'Resolved']
+        && data.createdAt is string && data.createdAt.size() <= 64;
+    }
+
+    // Users collection (PII strictly owner or admin)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isSignedIn() && (request.auth.uid == userId || isAdmin());
+      allow create: if isValidId(userId) && isVerified() && request.auth.uid == userId && isValidUser(incoming());
+      allow update: if isValidId(userId) && isVerified() && isValidUser(incoming())
+        && (
+          (request.auth.uid == userId && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'city', 'alertRadiusKm', 'role'])) ||
+          isAdmin()
+        );
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // Pets (owner private)
+    match /pets/{petId} {
+      allow get: if isValidId(petId) && isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(petId) && isVerified() && isValidPet(incoming());
+      allow update: if isValidId(petId) && isVerified() && isValidPet(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(petId) && isVerified() && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    // Missing pet alerts (community-readable, owner/admin write)
+    match /missingReports/{reportId} {
+      allow get: if isValidId(reportId) && isSignedIn();
+      allow list: if isSignedIn() && resource.data.status in ['Missing', 'Possible Match', 'Recovered', 'Closed'];
+      allow create: if isValidId(reportId) && isVerified() && incoming().ownerId == request.auth.uid && isValidMissingReport(incoming());
+      allow update: if isValidId(reportId) && isVerified() && isValidMissingReport(incoming())
+        && (
+          (existing().ownerId == request.auth.uid && incoming().ownerId == existing().ownerId && incoming().createdAt == existing().createdAt && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'lastSeenArea', 'identifyingMarks', 'reward', 'alertRadiusKm'])) ||
+          isAdmin()
+        );
+      allow delete: if isValidId(reportId) && isVerified() && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    // Found pet reports (community-readable, reporter/admin write)
+    match /foundReports/{reportId} {
+      allow get: if isValidId(reportId) && isSignedIn();
+      allow list: if isSignedIn() && resource.data.status in ['Reported', 'Possible Match', 'Reunited'];
+      allow create: if isValidId(reportId) && isVerified() && incoming().reporterId == request.auth.uid && isValidFoundReport(incoming());
+      allow update: if isValidId(reportId) && isVerified() && isValidFoundReport(incoming())
+        && (
+          (existing().reporterId == request.auth.uid && incoming().reporterId == existing().reporterId && incoming().createdAt == existing().createdAt && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'safetyStatus', 'characteristics'])) ||
+          isAdmin()
+        );
+      allow delete: if isValidId(reportId) && isVerified() && (existing().reporterId == request.auth.uid || isAdmin());
+    }
+
+    // Vaccination / Health Passport records (owner private)
+    match /vaccinations/{recordId} {
+      allow get: if isValidId(recordId) && isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isValidId(recordId) && isVerified() && isValidVaccination(incoming());
+      allow update: if isValidId(recordId) && isVerified() && isValidVaccination(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId;
+      allow delete: if isValidId(recordId) && isVerified() && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    // Adoption applications (applicant or admin)
+    match /adoptionApplications/{appId} {
+      allow get: if isValidId(appId) && isSignedIn() && (existing().applicantId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.applicantId == request.auth.uid || isAdmin());
+      allow create: if isValidId(appId) && isVerified() && incoming().applicantId == request.auth.uid && incoming().status == 'Application received' && isValidAdoptionApp(incoming());
+      allow update: if isValidId(appId) && isVerified() && isValidAdoptionApp(incoming()) && isAdmin();
+      allow delete: if isValidId(appId) && isAdmin();
+    }
+
+    // Community posts
+    match /communityPosts/{postId} {
+      allow get: if isValidId(postId) && isSignedIn();
+      allow list: if isSignedIn() && resource.data.category in ['Rescue Story', 'Adoption Story', 'Pet Care', 'Welfare Update'];
+      allow create: if isValidId(postId) && isVerified() && isValidCommunityPost(incoming());
+      allow delete: if isValidId(postId) && isVerified() && (existing().authorId == request.auth.uid || isAdmin());
+    }
+
+    // Moderation reports
+    match /moderationReports/{reportId} {
+      allow get: if isValidId(reportId) && isAdmin();
+      allow list: if isAdmin() && resource.data.status in ['Open', 'Resolved'];
+      allow create: if isValidId(reportId) && isVerified() && incoming().status == 'Open' && isValidModerationReport(incoming());
+      allow update: if isValidId(reportId) && isVerified() && isValidModerationReport(incoming()) && isAdmin();
+    }
+  }
+}

@@ -1,0 +1,190 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Registered PawAlert user profile with selected role and preferences.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "displayName": { "type": "string", "maxLength": 100 },
+        "role": { "type": "string", "enum": ["owner", "finder", "shelter", "admin"] },
+        "city": { "type": "string", "maxLength": 80 },
+        "alertRadiusKm": { "type": "number" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["uid", "displayName", "role", "createdAt"]
+    },
+    "Pet": {
+      "title": "Pet",
+      "description": "Registered pet profile owned by a user.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 80 },
+        "species": { "type": "string", "enum": ["Dog", "Cat", "Bird", "Rabbit", "Other"] },
+        "breed": { "type": "string", "maxLength": 80 },
+        "age": { "type": "string", "maxLength": 40 },
+        "gender": { "type": "string", "enum": ["Male", "Female", "Unknown"] },
+        "color": { "type": "string", "maxLength": 100 },
+        "identifyingMarks": { "type": "string", "maxLength": 300 },
+        "microchip": { "type": "string", "maxLength": 64 },
+        "medicalConditions": { "type": "string", "maxLength": 400 },
+        "photoUrl": { "type": "string", "maxLength": 600 },
+        "contactPreference": { "type": "string", "maxLength": 120 },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["id", "ownerId", "name", "species", "breed", "gender", "color", "active", "createdAt"]
+    },
+    "MissingReport": {
+      "title": "MissingReport",
+      "description": "Missing pet alert report with last-seen coordinates and status.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "petName": { "type": "string", "maxLength": 80 },
+        "species": { "type": "string", "enum": ["Dog", "Cat", "Bird", "Rabbit", "Other"] },
+        "breed": { "type": "string", "maxLength": 80 },
+        "gender": { "type": "string", "enum": ["Male", "Female", "Unknown"] },
+        "color": { "type": "string", "maxLength": 100 },
+        "identifyingMarks": { "type": "string", "maxLength": 400 },
+        "lastSeenArea": { "type": "string", "maxLength": 160 },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "lastSeenDate": { "type": "string", "maxLength": 40 },
+        "alertRadiusKm": { "type": "number" },
+        "reward": { "type": "string", "maxLength": 60 },
+        "status": { "type": "string", "enum": ["Missing", "Possible Match", "Recovered", "Closed"] },
+        "photoUrl": { "type": "string", "maxLength": 600 },
+        "reporterLabel": { "type": "string", "maxLength": 80 },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["id", "ownerId", "petName", "species", "breed", "color", "lastSeenArea", "lat", "lng", "status", "createdAt"]
+    },
+    "FoundReport": {
+      "title": "FoundReport",
+      "description": "Found animal report submitted by community members with privacy-safe location.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64 },
+        "reporterId": { "type": "string", "maxLength": 128 },
+        "species": { "type": "string", "enum": ["Dog", "Cat", "Bird", "Rabbit", "Other"] },
+        "breed": { "type": "string", "maxLength": 80 },
+        "gender": { "type": "string", "enum": ["Male", "Female", "Unknown"] },
+        "color": { "type": "string", "maxLength": 100 },
+        "characteristics": { "type": "string", "maxLength": 400 },
+        "foundArea": { "type": "string", "maxLength": 160 },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "foundDate": { "type": "string", "maxLength": 40 },
+        "safetyStatus": { "type": "string", "maxLength": 160 },
+        "status": { "type": "string", "enum": ["Reported", "Possible Match", "Reunited"] },
+        "photoUrl": { "type": "string", "maxLength": 600 },
+        "reporterLabel": { "type": "string", "maxLength": 80 },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["id", "reporterId", "species", "color", "foundArea", "lat", "lng", "status", "createdAt"]
+    },
+    "VaccinationRecord": {
+      "title": "VaccinationRecord",
+      "description": "Vaccination and health passport record restricted to pet owner.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "petId": { "type": "string", "maxLength": 64 },
+        "vaccineName": { "type": "string", "maxLength": 100 },
+        "administeredDate": { "type": "string", "maxLength": 40 },
+        "nextDueDate": { "type": "string", "maxLength": 40 },
+        "clinic": { "type": "string", "maxLength": 120 },
+        "recordType": { "type": "string", "enum": ["Vaccination", "Deworming", "Vet Visit", "Medication"] },
+        "notes": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["id", "ownerId", "petId", "vaccineName", "administeredDate", "recordType", "createdAt"]
+    },
+    "AdoptionApplication": {
+      "title": "AdoptionApplication",
+      "description": "Responsible pet adoption application submitted by a user.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64 },
+        "applicantId": { "type": "string", "maxLength": 128 },
+        "listingId": { "type": "string", "maxLength": 64 },
+        "petName": { "type": "string", "maxLength": 80 },
+        "applicantName": { "type": "string", "maxLength": 100 },
+        "livingSituation": { "type": "string", "maxLength": 200 },
+        "experience": { "type": "string", "maxLength": 400 },
+        "status": { "type": "string", "enum": ["Application received", "Under review", "Approved", "Adopted"] },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["id", "applicantId", "listingId", "petName", "applicantName", "status", "createdAt"]
+    },
+    "CommunityPost": {
+      "title": "CommunityPost",
+      "description": "Community pet care story, rescue update, or welfare notice.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64 },
+        "authorId": { "type": "string", "maxLength": 128 },
+        "authorName": { "type": "string", "maxLength": 80 },
+        "category": { "type": "string", "enum": ["Rescue Story", "Adoption Story", "Pet Care", "Welfare Update"] },
+        "title": { "type": "string", "maxLength": 140 },
+        "body": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["id", "authorId", "authorName", "category", "title", "body", "createdAt"]
+    },
+    "ModerationReport": {
+      "title": "ModerationReport",
+      "description": "Content or suspicious listing moderation report for admin review.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64 },
+        "reporterId": { "type": "string", "maxLength": 128 },
+        "targetType": { "type": "string", "enum": ["MissingReport", "FoundReport", "CommunityPost", "Shelter"] },
+        "targetId": { "type": "string", "maxLength": 64 },
+        "reason": { "type": "string", "maxLength": 300 },
+        "status": { "type": "string", "enum": ["Open", "Resolved"] },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["id", "reporterId", "targetType", "targetId", "reason", "status", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "Private user account profile and role preferences."
+    },
+    "/pets/{petId}": {
+      "schema": { "$ref": "#/entities/Pet" },
+      "description": "Owner-private pet profiles."
+    },
+    "/missingReports/{reportId}": {
+      "schema": { "$ref": "#/entities/MissingReport" },
+      "description": "Public missing pet alerts readable by community."
+    },
+    "/foundReports/{reportId}": {
+      "schema": { "$ref": "#/entities/FoundReport" },
+      "description": "Public found animal reports with approximate location."
+    },
+    "/vaccinations/{recordId}": {
+      "schema": { "$ref": "#/entities/VaccinationRecord" },
+      "description": "Owner-private digital health passport records."
+    },
+    "/adoptionApplications/{appId}": {
+      "schema": { "$ref": "#/entities/AdoptionApplication" },
+      "description": "Adoption applications visible to applicant, shelter, and admin."
+    },
+    "/communityPosts/{postId}": {
+      "schema": { "$ref": "#/entities/CommunityPost" },
+      "description": "Community rescue stories and welfare posts."
+    },
+    "/moderationReports/{reportId}": {
+      "schema": { "$ref": "#/entities/ModerationReport" },
+      "description": "Flagged listings submitted for admin moderation."
+    }
+  }
+}
